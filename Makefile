@@ -11,6 +11,7 @@ run: install
 
 install:
 	uv sync
+	uv add numpy
 
 lint:
 	uv add flake8 mypy

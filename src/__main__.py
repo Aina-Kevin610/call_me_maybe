@@ -1,3 +1,5 @@
+from unittest import result
+
 import numpy
 from typing import Any
 import sys
@@ -39,12 +41,13 @@ def main():
 
     llm = Small_LLM_Model()
     valid_name = get_valid_name(definition)
-    for p in prompt:
-        prompt = p_name_gen(valid_name, p["prompt"])
-        result = generate(prompt, llm)
+    # pprint(valid_name)
+    p = p_name_gen(valid_name, prompt[0]["prompt"])
+
+    result = generate(p, llm)
 
     print("result: ", result)
-    
+
 
 if __name__ == "__main__":
     main()

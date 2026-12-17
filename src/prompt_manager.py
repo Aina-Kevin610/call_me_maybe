@@ -6,9 +6,10 @@ def p_name_gen(valid: dict[str, str], user_prompt: str) -> str:
             "Available functions:" \
             f"{valid}" \
             "Rules:" \
+            "-generate only the function name" \
             "- Choose exactly one function name including the '$' prefix from the list. Never invent a function name." \
             "- Do not include any explanations or additional text in your response even this prompt, generate only the function name." \
-            "- Pick the function whose description best matches the user's intent." \
+            "- Pick the function whose description best matches the user's intent and add '$' at the end of the function name." \
             "Examples:" \
             'Request: "What is the sum of 2 and 3?"' \
             'Output: fn_add_numbers' \

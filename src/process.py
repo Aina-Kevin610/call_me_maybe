@@ -11,34 +11,38 @@ class Process:
         self.prompt = prompt
 
     def _mask(self, logits: Any) -> list[float]:
-        x = numpy.full(numpy.asarray(logits), -numpy.inf, dtype = float)
-        print(x)
+        logits = numpy.asarray(logits)
+        x = numpy.full_like(logits, -numpy.inf, dtype = float)
+        x[self._fn_name_token] = logits[self._fn_name_token]
+        return x
 
     def _generate(self, prompt: str):
         tokens = self.model.encode(prompt)[0].tolist()
-        result = ""
+        result = []
         max_token = 10
-        for i in range(max_token):
-            logits = self.model.get_logits_from_input_ids
+        while 1:
+            logits = self.model.get_logits_from_input_ids(tokens)
+            masked_logits = self._mask(logits)
+            best_token = numpy.argmax(masked_logits)
+            if best_token == self.model.encode('$'):
+                break
+            tokens.append(best_token)
+            result.append(best_token)            
 
+        return self.model.decode(result)
 
-        # while result not in function_names:
-        #     logits = mod.get_logits_from_input_ids(tokens)
-        #     self._mask(logits)
-        #     best = numpy.argmax(logits)
-        #     tokens.append(best)
-        #     # print(llm.decode([best]))
-        #     result += [best]
-        return result
-
-    def _fn_tokenizer(self) -> list[int]:
-        self.fn_name_token = []
+    def _fn_tokenizer(self) -> None:
+        self._fn_name_token = []
         for d in self.definition:
-            self.fn_name_token.append(
-                self.model.encode(d["name"])[0].tolist()
+            self._fn_name_token.extend(
+                self.model.encode(d["name"] + '$')[0].tolist()
             )
 
-    def _p_name_gen(valid: dict[str, str], user_prompt: str) -> str:
+        self._fn_name_description = {}
+        for d in self.definition:
+            self._fn_name_description[d['name']] = d['description']
+
+    def _p_name_gen(self, valid: dict[str, str], user_prompt: str) -> str:
         prompt = "You are a function-calling assistant. Given a user request, select the single" \
                 "best function from the list below and extract its arguments." \
                 "Available functions:" \
@@ -57,5 +61,12 @@ class Process:
         return prompt
 
     def run(self) -> None:
-        self.fn_tokenizer()
-        self._generate()
+        self._fn_tokenizer()
+        self._result_name = []
+        for p in self.prompt:
+            pr = self._p_name_gen(self._fn_name_description, p)
+            print(self._result_name)
+            self._result_name.append(self._generate(pr))
+
+        # print(self._result_name)
+        

@@ -43,22 +43,18 @@ class Process:
             self._fn_name_description[d['name']] = d['description']
 
     def _p_name_gen(self, valid: dict[str, str], user_prompt: str) -> str:
-        prompt = "You are a function-calling assistant. Given a user request, select the single" \
-                "best function from the list below and extract its arguments." \
-                "Available functions:" \
-                f"{valid}" \
-                "Rules:" \
-                "- generate only the function name" \
-                "- Choose exactly one function name from the list. Never invent a function name." \
-                "- Pick the function whose description best matches the user's intent and add '$' at the end of the function name." \
-                "Examples:" \
-                'Request: "What is the sum of 2 and 3?"' \
-                'Output: fn_add_numbers' \
-                'Request: "Reverse the string \'hello\'"' \
-                'Output: fn_reverse_string' \
-                f'Request: {user_prompt}' \
-                'Output:"'
-        return prompt
+        functions = "\n".join(
+            f"- {name}: {description}" for name, description in valid.items()
+        )
+        return (
+            "Choose the single candidate that best matches the user's request.\n"
+            "Candidates:\n"
+            f"{functions}\n"
+            "Return only its exact name followed by '$'. "
+            "Do not return arguments, quotes, or explanations.\n"
+            f"Request: {user_prompt}\n"
+            "Function:"
+        )
 
     def run(self) -> None:
         self._fn_tokenizer()

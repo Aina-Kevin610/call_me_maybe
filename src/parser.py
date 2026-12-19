@@ -12,7 +12,7 @@ class PromptValidator(BaseModel):
 
 class TypeValidator(BaseModel):
     name: Literal['type'] = 'type'
-    type: Literal["number", "string", "bool", "null", "integer"]
+    type: Literal["number", "string", "bool", "null", "integer", "object", "array"]
 
 
 class DefinitionValidator(BaseModel):

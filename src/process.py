@@ -9,8 +9,6 @@ class Process:
         self.model = Small_LLM_Model()
         self.definition = definition
         self.prompt = prompt
-        self._prompt_token = []
-
 
 
     def _mask(self, logits: Any) -> list[float]:
@@ -18,7 +16,6 @@ class Process:
         x = numpy.full_like(logits, -numpy.inf, dtype = float)
         x[self._fn_name_token] = logits[self._fn_name_token]
         return x
-
 
 
     def _generate(self, prompt: str) -> str:
@@ -34,7 +31,6 @@ class Process:
             result.append(best_token)
 
         return self.model.decode(result)
-
 
 
     def _fn_tokenizer(self) -> None:
@@ -71,14 +67,43 @@ class Process:
         )
 
 
+    def _get_param(self, name: str) -> dict[str, dict[str, str]]:
+        for d in self.definition:
+            if d['name'] == name:
+                return d['parameters']
+
+
+    def _p_param_gen(self, name: str, user_prompt: str) -> str:
+        prompt = (
+            "You are a JSON parameter generation wizard.\n"
+            "Extract the required values by strictly adhering to "
+            "the specified parameters, without making any modifications."
+            "Match a regular expression pattern within a string if it "
+            "corresponds to the user's request"
+            "(e.g.: digit-> regex=[0-9]+; subscription: regex=subscribe).\n\n"
+            "Parameters:"
+        )
+        for parameter in self._get_param(name):
+            prompt += (
+                f"- {parameter['name']}: "
+                f"{parameter['type']}"
+            )
+        prompt += (
+            f"\nUser request: {user_prompt}\n"
+            "Generated parameters:"
+        )
+        return prompt
+
 
     def run(self) -> None:
         self._fn_tokenizer()
         self._result_name = []
-        # for p in self.prompt:
-        #     pr = self._p_name_gen(self._fn_name_description, p)
-        #     self._result_name.append(self._generate(pr))
+        for p in self.prompt:
+            pr_name = self._p_name_gen(self._fn_name_description, p)            
+            name_func = self._generate(pr_name)
+            pr_param = self._p_param_gen(name_func, p)
+
+            
 
         # print("resultat: ", self._result_name)
-        self._prompt_tokenizer()
-        print(self._prompt_token)
+        # print(self._prompt_token)

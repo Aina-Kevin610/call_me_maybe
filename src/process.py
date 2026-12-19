@@ -19,7 +19,6 @@ class Process:
     def _generate(self, prompt: str):
         tokens = self.model.encode(prompt)[0].tolist()
         result = []
-        max_token = 10
         while 1:
             logits = self.model.get_logits_from_input_ids(tokens)
             masked_logits = self._mask(logits)
@@ -63,6 +62,4 @@ class Process:
             pr = self._p_name_gen(self._fn_name_description, p)
             print(self._result_name)
             self._result_name.append(self._generate(pr))
-
-        # print(self._result_name)
         

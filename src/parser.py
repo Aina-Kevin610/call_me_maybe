@@ -2,7 +2,7 @@ import json
 import sys
 from typing import Any, Literal
 from pprint import pprint
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 
 class PromptValidator(BaseModel):
@@ -10,15 +10,16 @@ class PromptValidator(BaseModel):
     value: str
 
 
-class ParameterValidator(BaseModel):
-    type: Literal["number", "string", "bool", "null"]
+class TypeValidator(BaseModel):
+    name: Literal['type'] = 'type'
+    type: Literal["number", "string", "bool", "null", "integer"]
 
 
 class DefinitionValidator(BaseModel):
     name: str
     description: str
-    parameters: ParameterValidator
-    return_value: str | int | bool
+    parameters: dict[str, dict[str, str]]
+    return_value: dict[str, str]
 
 
 class ParseError(Exception):
@@ -33,13 +34,13 @@ class Parser:
 
 
     def parse(self):
-        parsed_prompt = self.parse_prompt()
-        parsed_definition = self.parse_definition()
+        parsed_prompt = self._parse_prompt()
+        parsed_definition = self._parse_definition()
 
-        pprint(parsed_prompt)
-        pprint(parsed_definition)
+        # pprint(parsed_prompt)
+        # pprint(parsed_definition)
 
-    def parse_prompt(self) -> dict[str, str]:
+    def _parse_prompt(self) -> dict[str, str]:
         with open(self._calling, 'r') as c:
             self._prompt = json.load(c)
         for data in self._prompt:
@@ -52,12 +53,36 @@ class Parser:
             PromptValidator(key = key, value = val)
         return self._prompt
 
-    def parse_definition(self) -> dict[str, str]:
+    def _parse_definition(self) -> dict[str, str]:
         with open(self._definition, 'r') as d:
             self._definition = json.load(d)
         for data in self._definition:
             if len(data) != 4:
                 raise ParseError("json definition element must be 4")
-            if ["name", "description", "parameters", "returns"] not in data.keys():
+            if set(["name", "description", "parameters", "returns"]) != set(data.keys()):
                 raise ParseError("key must found or too many key")
+            try:
+                DefinitionValidator(
+                    name = data["name"],
+                    description = data["description"],
+                    parameters = data['parameters'],
+                    return_value = data['returns']
+                    )
+            except ValidationError as e:
+                raise ParseError(f"not valid format '{data}': {e}") from e
+
+            try:
+                TypeValidator(**data['returns'])
+            except ValidationError:
+                raise ParseError(f"error on type {data['returns']}")
+
+            for name, param in data['parameters'].items():
+                if len(param) != 1:
+                    raise ParseError(f"invalid lenght of param '{name}:{param}'")
+                try:
+                    TypeValidator(**param)
+                except ValidationError as e:
+                    raise ParseError(f"error on parameter '{name}': {e}") from e
+
+            # print(type(data['parameters']))
         return self._definition

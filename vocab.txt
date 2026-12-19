@@ -7,3 +7,10 @@ uv run python3 -m src \
 
 
 
+fn_add_number
+
+[[8864, 5842, 3521, llm.encode('$)], [8864, 5842, 3523, llm.encode('$)]]
+
+[12, 15, 48, ...]
+
+[0.02, 0.15]

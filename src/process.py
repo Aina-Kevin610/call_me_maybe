@@ -1,14 +1,26 @@
-from llm_sdk import Small_LLM_Model
+import json
 import numpy
 from typing import Any
-from pprint import pprint
+from pathlib import Path
+from llm_sdk import Small_LLM_Model
+
+
+class ValidationError(Exception):
+    def __init__(self, *args):
+        super().__init__(*args)
 
 
 class Process:
-    def __init__(self, prompt, definition) -> None:
+    def __init__(
+        self,
+        prompt: str,
+        definition: str,
+        output_name: str
+    ) -> None:
         self.model = Small_LLM_Model()
         self.definition = definition
         self.prompt = prompt
+        self.output_name = output_name
 
 
     def _mask(self, logits: Any) -> list[float]:
@@ -59,12 +71,6 @@ class Process:
         self._fn_name_description = {}
         for d in self.definition:
             self._fn_name_description[d['name']] = d['description']
-
-
-    def _prompt_tokenizer(self) -> None:
-        for prompt in self.prompt:
-            self._prompt_token.append(self.model.encode(prompt['prompt'])[0].tolist())
-
 
 
     def _p_name_gen(self, valid: dict[str, str], user_prompt: str) -> str:
@@ -161,3 +167,109 @@ class Process:
             self._result.append(_result_p)
 
         return self._result
+
+
+    def json_validator(self) -> None:
+        if not isinstance(self._result, list):
+            raise ValidationError("result must be a list")
+
+        valid_prompts = {
+            item["prompt"]
+            for item in self.prompt
+            if isinstance(item, dict) and isinstance(item.get("prompt"), str)
+        }
+        definitions = {
+            definition["name"]: definition
+            for definition in self.definition
+            if isinstance(definition, dict) and isinstance(definition.get("name"), str)
+        }
+
+        def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError(f"duplicate JSON key {key!r}")
+                result[key] = value
+            return result
+
+        def reject_non_json_constant(value: str) -> None:
+            raise ValueError(f"{value} is not a valid JSON value")
+
+        expected_types = {
+            "string": str,
+            "integer": int,
+            "bool": bool,
+            "null": type(None),
+            "object": dict,
+            "array": list,
+        }
+
+        for index, result in enumerate(self._result):
+            if not isinstance(result, dict):
+                raise ValidationError(f"result at index {index} must be an object")
+
+            if result.keys() != {"prompt", "name", "parameters"}:
+                raise ValidationError(
+                    f"result at index {index} must contain only prompt, name, and parameters"
+                )
+
+            prompt = result["prompt"]
+            if not isinstance(prompt, str) or prompt not in valid_prompts:
+                raise ValidationError(f"unknown or invalid prompt at result index {index}: {prompt!r}")
+
+            name = result["name"]
+            if not isinstance(name, str) or name not in definitions:
+                raise ValidationError(f"unknown or invalid function name at result index {index}: {name!r}")
+
+            raw_parameters = result["parameters"]
+            if not isinstance(raw_parameters, str):
+                raise ValidationError(
+                    f"parameters for result at index {index} must be a JSON string"
+                )
+
+            try:
+                parameters = json.loads(
+                    raw_parameters,
+                    object_pairs_hook=reject_duplicate_keys,
+                    parse_constant=reject_non_json_constant,
+                )
+            except (json.JSONDecodeError, ValueError) as error:
+                raise ValidationError(
+                    f"invalid JSON parameters at result index {index}: {error}"
+                ) from error
+
+            if not isinstance(parameters, dict):
+                raise ValidationError(
+                    f"parameters for result at index {index} must be a JSON object"
+                )
+
+            expected_parameters = definitions[name]["parameters"]
+            if parameters.keys() != expected_parameters.keys():
+                raise ValidationError(
+                    f"parameters for function {name!r} must be "
+                    f"{list(expected_parameters)}"
+                )
+
+            for parameter_name, value in parameters.items():
+                parameter_type = expected_parameters[parameter_name].get("type")
+                if parameter_type == "number":
+                    valid_type = isinstance(value, (int, float)) and not isinstance(value, bool)
+                else:
+                    expected_type = expected_types.get(parameter_type)
+                    valid_type = expected_type is not None and type(value) is expected_type
+                if not valid_type:
+                    raise ValidationError(
+                        f"parameter {parameter_name!r} for function {name!r} "
+                        f"must be of type {parameter_type!r}"
+                    )
+
+            result["parameters"] = parameters
+
+    def output(self) -> None:
+        self.run()
+        self.json_validator()
+
+        path = Path(self.output_name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w") as f:
+            json.dump(self._result, f, indent = 4)

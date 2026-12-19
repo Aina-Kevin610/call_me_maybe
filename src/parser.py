@@ -1,7 +1,5 @@
 import json
-import sys
-from typing import Any, Literal
-from pprint import pprint
+from typing import Literal
 from pydantic import BaseModel, ValidationError
 
 
@@ -31,7 +29,6 @@ class Parser:
     def __init__(self, calling: str, definition: str) -> None:
         self._calling = calling
         self._definition = definition
-
 
     def parse(self):
         parsed_prompt = self._parse_prompt()
@@ -83,5 +80,4 @@ class Parser:
                 except ValidationError as e:
                     raise ParseError(f"error on parameter '{name}': {e}") from e
 
-            # print(type(data['parameters']))
         return self._definition

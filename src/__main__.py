@@ -1,24 +1,35 @@
+import argparse
+from pathlib import Path
+from .parser import Parser
 from .process import Process
-from .parser import Parser, ParseError
-from pydantic import ValidationError
-from pprint import pprint
-import sys
 
 
-def get_path_to_input(arg: list[str] = sys.argv) -> dict[str, str]:
-    if len(arg) != 7:
-        raise TypeError("invalid argument")
-    if arg[1] != "--functions_definition":
-        raise TypeError(f"flag not valid {arg[1]}")
-    if arg[3] != "--input":
-        raise TypeError(f"flag not valid {arg[3]}")
-    if arg[5] != "--output":
-        raise TypeError(f"flag not valid {arg[5]}")
+def get_path_to_input(arg: list[str] | None = None) -> dict[str, Path | str]:
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--functions_definition",
+        dest="definition",
+        type=Path,
+        default=Path("data/input/functions_definition.json"),
+    )
+    parser.add_argument(
+        "--input",
+        dest="calling",
+        type=Path,
+        default=Path("data/input/function_calling_tests.json"),
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("data/output/function_calling_results.json"),
+    )
+
+    args = parser.parse_args(arg)
 
     return {
-        "definition": arg[2],
-        "calling": arg[4],
-        "output": arg[6]
+        "definition": args.definition,
+        "calling": args.calling,
+        "output": args.output
     }
 
 
@@ -26,12 +37,10 @@ def main():
     try:
         path = get_path_to_input()
         p, d = Parser(path["calling"], path['definition']).parse()
-        process = Process(p, d)
-        result = process.run()
-        pprint(result)
-    except (ParseError, ValidationError, Exception, BaseException) as e:
+        process = Process(p, d, path["output"])
+        process.output()
+    except Exception as e:
         print("Error - ", e)
-    
 
 
 if __name__ == "__main__":

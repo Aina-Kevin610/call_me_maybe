@@ -1,6 +1,7 @@
 from .process import Process
 from .parser import Parser, ParseError
 from pydantic import ValidationError
+from pprint import pprint
 import sys
 
 
@@ -26,9 +27,11 @@ def main():
         path = get_path_to_input()
         p, d = Parser(path["calling"], path['definition']).parse()
         process = Process(p, d)
-        process.run()
+        result = process.run()
+        pprint(result)
     except (ParseError, ValidationError, Exception, BaseException) as e:
         print("Error - ", e)
+    
 
 
 if __name__ == "__main__":

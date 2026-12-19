@@ -5,10 +5,13 @@ from pprint import pprint
 
 
 class Process:
-    def __init__(self, prompt, definition):
+    def __init__(self, prompt, definition) -> None:
         self.model = Small_LLM_Model()
         self.definition = definition
         self.prompt = prompt
+        self._prompt_token = []
+
+
 
     def _mask(self, logits: Any) -> list[float]:
         logits = numpy.asarray(logits)
@@ -16,7 +19,9 @@ class Process:
         x[self._fn_name_token] = logits[self._fn_name_token]
         return x
 
-    def _generate(self, prompt: str):
+
+
+    def _generate(self, prompt: str) -> str:
         tokens = self.model.encode(prompt)[0].tolist()
         result = []
         while 1:
@@ -30,6 +35,8 @@ class Process:
 
         return self.model.decode(result)
 
+
+
     def _fn_tokenizer(self) -> None:
         self._fn_name_token = []
         for d in self.definition:
@@ -40,6 +47,14 @@ class Process:
         self._fn_name_description = {}
         for d in self.definition:
             self._fn_name_description[d['name']] = d['description']
+
+
+
+    def _prompt_tokenizer(self) -> None:
+        for prompt in self.prompt:
+            self._prompt_token.append(self.model.encode(prompt['prompt'])[0].tolist())
+
+
 
     def _p_name_gen(self, valid: dict[str, str], user_prompt: str) -> str:
         functions = "\n".join(
@@ -55,11 +70,15 @@ class Process:
             "Function:"
         )
 
+
+
     def run(self) -> None:
         self._fn_tokenizer()
         self._result_name = []
-        for p in self.prompt:
-            pr = self._p_name_gen(self._fn_name_description, p)
-            print(self._result_name)
-            self._result_name.append(self._generate(pr))
-        
+        # for p in self.prompt:
+        #     pr = self._p_name_gen(self._fn_name_description, p)
+        #     self._result_name.append(self._generate(pr))
+
+        # print("resultat: ", self._result_name)
+        self._prompt_tokenizer()
+        print(self._prompt_token)

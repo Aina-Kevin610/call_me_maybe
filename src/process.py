@@ -26,7 +26,7 @@ class Process:
             if best_token == self.model.encode('$'):
                 break
             tokens.append(best_token)
-            result.append(best_token)            
+            result.append(best_token)
 
         return self.model.decode(result)
 

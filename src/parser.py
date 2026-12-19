@@ -37,8 +37,7 @@ class Parser:
         parsed_prompt = self._parse_prompt()
         parsed_definition = self._parse_definition()
 
-        # pprint(parsed_prompt)
-        # pprint(parsed_definition)
+        return parsed_prompt, parsed_definition
 
     def _parse_prompt(self) -> dict[str, str]:
         with open(self._calling, 'r') as c:
